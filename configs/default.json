@@ -1,0 +1,12 @@
+{
+  "policy": "S3",
+  "seed": 0,
+  "size": 20,
+  "horizon": 300,
+  "p_r": 0.02,
+  "p_f": 0.08,
+  "p_fn": 0.2,
+  "p_loss": 0.2,
+  "gamma": 0.95,
+  "planner": "vi"
+}

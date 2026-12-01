@@ -1,0 +1,534 @@
+{
+  "variables": [
+    {
+      "id": "E1",
+      "nombre": "Bloqueo dinámico de calles por réplicas",
+      "activa": 15,
+      "pasiva": 1,
+      "cuadrante": "Activa",
+      "C1": 5,
+      "C2": 5.0,
+      "C3": 5,
+      "C4": 1,
+      "puntaje": 4.4,
+      "rank": 1,
+      "p_top5": 1.0,
+      "rank_medio": 1.02
+    },
+    {
+      "id": "E2",
+      "nombre": "Propagación estocástica del fuego",
+      "activa": 14,
+      "pasiva": 8,
+      "cuadrante": "Crítica",
+      "C1": 5,
+      "C2": 4.67,
+      "C3": 4,
+      "C4": 2,
+      "puntaje": 4.267,
+      "rank": 2,
+      "p_top5": 1.0,
+      "rank_medio": 1.99
+    },
+    {
+      "id": "E3",
+      "nombre": "Visibilidad reducida / ruido sensorial",
+      "activa": 5,
+      "pasiva": 3,
+      "cuadrante": "Indiferente",
+      "C1": 3,
+      "C2": 1.67,
+      "C3": 4,
+      "C4": 1,
+      "puntaje": 2.567,
+      "rank": 10,
+      "p_top5": 0.0,
+      "rank_medio": 10.32
+    },
+    {
+      "id": "E4",
+      "nombre": "Deterioro de la salud de civiles",
+      "activa": 3,
+      "pasiva": 15,
+      "cuadrante": "Pasiva",
+      "C1": 5,
+      "C2": 1.0,
+      "C3": 3,
+      "C4": 1,
+      "puntaje": 3.0,
+      "rank": 8,
+      "p_top5": 0.001,
+      "rank_medio": 7.43
+    },
+    {
+      "id": "E5",
+      "nombre": "Densidad y distribución de civiles atrapados",
+      "activa": 9,
+      "pasiva": 9,
+      "cuadrante": "Crítica",
+      "C1": 4,
+      "C2": 3.0,
+      "C3": 3,
+      "C4": 1,
+      "puntaje": 3.1,
+      "rank": 6,
+      "p_top5": 0.001,
+      "rank_medio": 6.6
+    },
+    {
+      "id": "E6",
+      "nombre": "Fiabilidad del canal de comunicación",
+      "activa": 5,
+      "pasiva": 3,
+      "cuadrante": "Indiferente",
+      "C1": 3,
+      "C2": 1.67,
+      "C3": 3,
+      "C4": 2,
+      "puntaje": 2.517,
+      "rank": 12,
+      "p_top5": 0.0,
+      "rank_medio": 11.32
+    },
+    {
+      "id": "I1",
+      "nombre": "Capacidad de transporte",
+      "activa": 6,
+      "pasiva": 7,
+      "cuadrante": "Indiferente",
+      "C1": 4,
+      "C2": 2.0,
+      "C3": 1,
+      "C4": 5,
+      "puntaje": 3.05,
+      "rank": 7,
+      "p_top5": 0.001,
+      "rank_medio": 7.03
+    },
+    {
+      "id": "I2",
+      "nombre": "Tiempo de respuesta",
+      "activa": 7,
+      "pasiva": 23,
+      "cuadrante": "Pasiva",
+      "C1": 5,
+      "C2": 2.33,
+      "C3": 2,
+      "C4": 3,
+      "puntaje": 3.433,
+      "rank": 5,
+      "p_top5": 0.999,
+      "rank_medio": 4.95
+    },
+    {
+      "id": "I3",
+      "nombre": "Combustible / agua disponible",
+      "activa": 5,
+      "pasiva": 9,
+      "cuadrante": "Pasiva",
+      "C1": 3,
+      "C2": 1.67,
+      "C3": 2,
+      "C4": 4,
+      "puntaje": 2.617,
+      "rank": 9,
+      "p_top5": 0.0,
+      "rank_medio": 9.66
+    },
+    {
+      "id": "I4",
+      "nombre": "Conocimiento parcial del mapa (entropía de la creencia)",
+      "activa": 8,
+      "pasiva": 15,
+      "cuadrante": "Crítica",
+      "C1": 4,
+      "C2": 2.67,
+      "C3": 4,
+      "C4": 4,
+      "puntaje": 3.667,
+      "rank": 4,
+      "p_top5": 1.0,
+      "rank_medio": 3.64
+    },
+    {
+      "id": "I5",
+      "nombre": "Factor de descuento γ (horizonte)",
+      "activa": 5,
+      "pasiva": 1,
+      "cuadrante": "Indiferente",
+      "C1": 3,
+      "C2": 1.67,
+      "C3": 1,
+      "C4": 5,
+      "puntaje": 2.567,
+      "rank": 11,
+      "p_top5": 0.0,
+      "rank_medio": 10.64
+    },
+    {
+      "id": "I6",
+      "nombre": "Tamaño y composición de la flota",
+      "activa": 14,
+      "pasiva": 2,
+      "cuadrante": "Activa",
+      "C1": 4,
+      "C2": 4.67,
+      "C3": 1,
+      "C4": 5,
+      "puntaje": 3.717,
+      "rank": 3,
+      "p_top5": 0.999,
+      "rank_medio": 3.41
+    }
+  ],
+  "umbral_activa": 8.0,
+  "umbral_pasiva": 8.0,
+  "pesos": [
+    0.4,
+    0.25,
+    0.2,
+    0.15
+  ],
+  "sensibilidad_oat": [
+    {
+      "criterio": "C1",
+      "delta": -0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I6",
+        "I4",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C1",
+      "delta": 0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I6",
+        "I4",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C2",
+      "delta": -0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I4",
+        "I6",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C2",
+      "delta": 0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I6",
+        "I4",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C3",
+      "delta": -0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I6",
+        "I4",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C3",
+      "delta": 0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I4",
+        "I6",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C4",
+      "delta": -0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I4",
+        "I6",
+        "I2"
+      ]
+    },
+    {
+      "criterio": "C4",
+      "delta": 0.1,
+      "top5_igual": true,
+      "top5": [
+        "E1",
+        "E2",
+        "I6",
+        "I4",
+        "I2"
+      ]
+    }
+  ],
+  "oat_top5_estable": 8,
+  "vester": [
+    [
+      0,
+      1,
+      1,
+      2,
+      3,
+      1,
+      0,
+      3,
+      1,
+      3,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      2,
+      3,
+      1,
+      0,
+      0,
+      2,
+      3,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      3,
+      2,
+      0,
+      1,
+      0,
+      2
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      3,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      3,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      3,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      2,
+      1,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      2,
+      0,
+      2,
+      1,
+      1,
+      2,
+      3,
+      1,
+      2,
+      0,
+      0
+    ]
+  ],
+  "alternativas": {
+    "nombres": [
+      "S1 Reactiva pura",
+      "S2 MDP centralizado (obs. total)",
+      "S3 Híbrida POMDP/Dec-POMDP aprox. + comunicación"
+    ],
+    "criterios": [
+      {
+        "nombre": "Calidad de decisión / optimalidad",
+        "peso": 0.25,
+        "puntajes": [
+          1,
+          4,
+          4
+        ]
+      },
+      {
+        "nombre": "Robustez ante incertidumbre y observabilidad parcial",
+        "peso": 0.25,
+        "puntajes": [
+          3,
+          1,
+          5
+        ]
+      },
+      {
+        "nombre": "Complejidad computacional / latencia",
+        "peso": 0.15,
+        "puntajes": [
+          5,
+          2,
+          3
+        ]
+      },
+      {
+        "nombre": "Escalabilidad con el número de agentes",
+        "peso": 0.15,
+        "puntajes": [
+          5,
+          1,
+          4
+        ]
+      },
+      {
+        "nombre": "Tolerancia a fallos (descentralización)",
+        "peso": 0.1,
+        "puntajes": [
+          4,
+          1,
+          4
+        ]
+      },
+      {
+        "nombre": "Alineación con el enunciado (híbrida + VI/PI)",
+        "peso": 0.1,
+        "puntajes": [
+          1,
+          3,
+          5
+        ]
+      }
+    ],
+    "puntaje": [
+      3.0,
+      2.1,
+      4.2
+    ],
+    "p_ganadora_mc": [
+      0.0,
+      0.0,
+      1.0
+    ]
+  }
+}

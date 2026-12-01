@@ -1,0 +1,34 @@
+digraph CE {
+  rankdir=LR; splines=true; nodesep=0.25; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fontname="Liberation Serif", fontsize=12, penwidth=0.8];
+  edge [color="#444444", arrowsize=0.7];
+  subgraph cluster_e { label="Variables externas"; fontname="Liberation Serif Bold"; fontsize=12; color="#c0392b"; style=dashed;
+    E1 [label="E1 Réplicas:\nbloqueo de calles", fillcolor="#f5d5d0"];
+    E2 [label="E2 Propagación\ndel fuego", fillcolor="#f5d5d0"];
+    E3 [label="E3 Visibilidad /\nruido sensorial", fillcolor="#f5d5d0"];
+    E5 [label="E5 Civiles atrapados\n(densidad)", fillcolor="#f5d5d0"];
+    E6 [label="E6 Pérdida de\nmensajes", fillcolor="#f5d5d0"];
+  }
+  subgraph cluster_i { label="Variables internas"; fontname="Liberation Serif Bold"; fontsize=12; color="#2471a3"; style=dashed;
+    I4 [label="I4 Mapa parcial\n(alta entropía H(b_t))", fillcolor="#d4e6f1"];
+    I1 [label="I1 Capacidad de\ntransporte limitada", fillcolor="#d4e6f1"];
+    I3 [label="I3 Combustible /\nagua insuficiente", fillcolor="#d4e6f1"];
+    I5 [label="I5 γ inadecuado\n(miopía / costo)", fillcolor="#d4e6f1"];
+  }
+  M1 [label="Rutas planificadas\ninválidas → replanificación", fillcolor="#fdebd0"];
+  M2 [label="Congestión en\nrutas críticas", fillcolor="#fdebd0"];
+  M3 [label="Asignación de tareas\nerrónea o duplicada", fillcolor="#fdebd0"];
+  M4 [label="Incendio fuera\nde control", fillcolor="#fdebd0"];
+  M5 [label="Agentes fuera de\nservicio / recarga", fillcolor="#fdebd0"];
+  I2 [label="I2 Aumento del\ntiempo de respuesta", fillcolor="#d4e6f1"];
+  E4 [label="E4 Deterioro de\nsalud de civiles", fillcolor="#f5d5d0"];
+  P [label="PROBLEMA:\npérdida de vidas y daño\nevitable por respuesta\ntardía y mal priorizada", fillcolor="#c0392b", fontcolor="white", fontname="Liberation Serif Bold"];
+
+  E1 -> I4; E1 -> M1; E3 -> I4; E6 -> I4; I4 -> M1; I4 -> M3;
+  M1 -> M2; E1 -> M2; M2 -> I2; M1 -> I2;
+  E5 -> I1; I1 -> M3; M3 -> I2; I5 -> M3;
+  E2 -> M4; I3 -> M4; M4 -> E1 [style=dashed, label=" colapsos", fontsize=9];
+  I3 -> M5; M5 -> I2;
+  I2 -> E4; M4 -> E4; I2 -> M4 [style=dashed];
+  E4 -> P; M4 -> P; I2 -> P;
+}
