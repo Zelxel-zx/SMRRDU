@@ -5,6 +5,7 @@ Ejemplos:
     python scripts/run_demo.py --policy S1 --seed 3
     python scripts/run_demo.py --p-fn 0.4 --p-loss 0.5 --gamma 0.99
     python scripts/run_demo.py --save demo.gif --frames 150    # exportar sin ventana
+    python scripts/run_demo.py --log-msgs mensajes.csv         # guardar la traza FIPA-ACL
 """
 import argparse
 import os
@@ -37,14 +38,22 @@ def main():
     ap.add_argument("--interval", type=int, default=120, help="ms entre cuadros")
     ap.add_argument("--save", help="exportar a .gif o .png en lugar de abrir ventana")
     ap.add_argument("--frames", type=int, help="cuadros a exportar con --save")
+    ap.add_argument("--log-msgs", dest="log_msgs", metavar="CSV",
+                    help="guardar todos los mensajes FIPA-ACL del episodio en un CSV")
     args = ap.parse_args()
     cfg = build_config(args)
+    if args.log_msgs:
+        cfg = cfg.with_(log_msgs=True)
     sim = run_viz(cfg, steps_per_frame=args.speed, interval_ms=args.interval, save=args.save, frames=args.frames)
     s = sim.summary()
     print(f"\nResumen ({cfg.policy}, semilla {cfg.seed}, tick {sim.world.tick}):")
-    for k in ("civilians", "rescued", "dead", "survival_rate", "mean_response", "burned_pct", "route_avail"):
+    for k in ("civilians", "rescued", "dead", "survival_rate", "mean_response", "burned_pct", "route_avail",
+              "utility", "disc_utility"):
         v = s[k]
         print(f"  {k:<16} {v:.3f}" if isinstance(v, float) else f"  {k:<16} {v}")
+    if args.log_msgs:
+        n = sim.save_message_log(args.log_msgs)
+        print(f"\n{n} mensajes guardados en {args.log_msgs} ({sim.bus.lost} perdidos)")
 
 
 if __name__ == "__main__":

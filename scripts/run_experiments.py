@@ -37,11 +37,12 @@ from smrrdu.config import Config  # noqa: E402
 from smrrdu.sim import Simulation  # noqa: E402
 
 METRICS = ["survival_rate", "mean_response", "burned_pct", "route_avail", "resources_per_rescue",
-           "mean_entropy", "msgs_sent", "ms_per_tick"]
+           "mean_entropy", "msgs_sent", "ms_per_tick", "utility"]
 LABELS = {"survival_rate": "Supervivencia", "mean_response": "Tiempo de respuesta [ticks]",
           "burned_pct": "Edificios quemados [%]", "route_avail": "Disponibilidad de rutas",
           "resources_per_rescue": "Recursos por rescate", "mean_entropy": "Entropía media H(b_t) [bits]",
-          "msgs_sent": "Mensajes enviados", "ms_per_tick": "Cómputo por tick [ms]"}
+          "msgs_sent": "Mensajes enviados", "ms_per_tick": "Cómputo por tick [ms]",
+          "utility": "Utilidad acumulada del episodio"}
 
 
 def experiments(n_ep: int):
@@ -57,12 +58,16 @@ def experiments(n_ep: int):
 
 def run_one(job):
     exp, label, overrides, seed, keep_log = job
-    cfg = Config(seed=seed).with_(**overrides)
+    cfg = Config(seed=seed, log_msgs=bool(keep_log)).with_(**overrides)
     sim = Simulation(cfg)
     t0 = time.perf_counter()
     s = sim.run()
     s.update({"experiment": exp, "condition": label, "wall_s": time.perf_counter() - t0})
-    return s, (sim.history if keep_log else None)
+    if not keep_log:
+        return s, None, None
+    msgs = [{**m, "sender_role": sim.role_of(m["sender"]), "receiver_role": sim.role_of(m["receiver"])}
+            for m in sim.bus.log]
+    return s, sim.history, msgs
 
 
 def ci95(x):
@@ -177,11 +182,15 @@ def main():
     print(f"{len(jobs)} episodios · {args.workers} procesos · salida: {out}")
     rows, done = [], 0
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
-        for s, hist in ex.map(run_one, jobs, chunksize=2):
+        for s, hist, msgs in ex.map(run_one, jobs, chunksize=2):
             rows.append(s)
             done += 1
             if hist:
                 write_csv(os.path.join(out, "logs", f"E1_{s['policy']}_seed{s['seed']}_ticks.csv"), hist)
+            if msgs:
+                write_csv(os.path.join(out, "logs", f"E1_{s['policy']}_seed{s['seed']}_mensajes.csv"), msgs,
+                          ["tick", "performative", "sender", "sender_role", "receiver", "receiver_role",
+                           "content", "delivered"])
             if done % 10 == 0 or done == len(jobs):
                 print(f"  {done}/{len(jobs)} ({time.time() - t0:.0f} s)")
 

@@ -74,3 +74,22 @@ def test_all_policies_run():
         s = Simulation(Config(policy=pol, seed=1, horizon=30)).run()
         assert 0.0 <= s["survival_rate"] <= 1.0
         assert s["civilians"] > 0
+
+
+def test_message_log_records_every_message():
+    sim = Simulation(Config(policy="S3", seed=1, horizon=15, log_msgs=True))
+    sim.run()
+    log = sim.bus.log
+    assert len(log) == sim.bus.sent
+    assert sum(1 - m["delivered"] for m in log) == sim.bus.lost
+    assert {"cfp", "inform"} <= {m["performative"] for m in log}
+
+
+def test_logging_and_utility_do_not_change_dynamics():
+    a = Simulation(Config(policy="S3", seed=2, horizon=40)).run()
+    b = Simulation(Config(policy="S3", seed=2, horizon=40, log_msgs=True)).run()
+    assert a["rescued"] == b["rescued"] and a["msgs_sent"] == b["msgs_sent"]
+    sim = Simulation(Config(policy="S1", seed=2, horizon=40))
+    sim.run()
+    assert abs(sim.utility - sum(h["reward"] for h in sim.history)) < 1e-9
+    assert sim.utility == sim.history[-1]["utility"]

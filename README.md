@@ -32,7 +32,12 @@ python scripts/run_demo.py --p-fn 0.4 --p-loss 0.5  # más ruido y pérdida de m
 python scripts/run_demo.py --gamma 0.99 --planner pi
 python scripts/run_demo.py --config configs/alto_ruido.json
 python scripts/run_demo.py --save demo.gif --frames 150   # exportar sin abrir ventana
+python scripts/run_demo.py --log-msgs mensajes.csv        # guardar la traza FIPA-ACL del episodio
 ```
+
+Con `--log-msgs` se guarda cada mensaje (tick, performativa, emisor y receptor con su rol, contenido
+resumido y si llegó o se perdió). Al terminar, el resumen incluye la utilidad acumulada del episodio
+(`utility`, Σ r_t) y la descontada (`disc_utility`, Σ γ^t r_t).
 
 Teclas: `espacio` pausa · `n`/`p` cambiar de agente · `+`/`-` velocidad · `s` avanzar un tick · `q` salir.
 Letras en el mapa: **A** ambulancia, **B** bombero, **E** escombros, **C** coordinador de sector.
@@ -55,7 +60,15 @@ python scripts/run_experiments.py --only E1,E2 --workers 8
 
 Salidas en `results/`: `episodes.csv` (una fila por episodio), `summary.csv` (media, desviación e
 IC 95 % por condición), `tests.csv` (pruebas t pareadas y de Wilcoxon), figuras `E*.png`,
-`logs/` (series por tick) y `run_log.txt`.
+`logs/` (series por tick y, para la semilla 0 de E1, la traza de mensajes `*_mensajes.csv`) y `run_log.txt`.
+
+`results/utilidad/` repite E1 y E2 con la métrica de utilidad acumulada. La recompensa del equipo
+sigue la función R del modelo: rescate 4 + 4(1 − hp/100), incendio apagado 4, escombro despejado 2,5
+y −0,02 por movimiento; `episodes.csv` incluye también el desglose por componente (`utility_rescue`,
+`utility_fire`, `utility_clear`, `utility_moves`).
+
+Evidencias adicionales: `python analysis/dd_evidencias.py` (convergencia de VI/PI y curvas por
+episodio) y `python analysis/dd_traza_contractnet.py` (una ronda de Contract-Net).
 
 **Pruebas**: `python -m pytest -q`
 

@@ -59,6 +59,9 @@ class Config:
     rescue_ticks: int = 2           # ticks para extraer a un civil
     extinguish_power: float = 0.35  # reducción de intensidad por acción
 
+    # --- Registro ---------------------------------------------------------------
+    log_msgs: bool = False          # guardar cada mensaje FIPA-ACL (ver Simulation.save_message_log)
+
     extra: dict = field(default_factory=dict)
 
     def with_(self, **kw) -> "Config":

@@ -11,6 +11,18 @@ from .config import Config
 from .planning import ACTIONS, GridMDP
 from .world import BUILDING, World
 
+# Recompensa del equipo usada para medir la utilidad del episodio. Sigue la función R
+# del modelo (Sección 1.5 del informe): rescate 4 + 4(1 − hp/100), incendio apagado
+# 2 + 2·P(fuego) con P(fuego) = 1, escombro despejado 2,5 (punto medio de 1,5–3,5)
+# y −0,02 por cada movimiento.
+R_FIRE_OUT = 4.0
+R_CLEAR = 2.5
+R_STEP = -0.02
+
+
+def rescue_reward(hp: float) -> float:
+    return 4.0 + 4.0 * (1.0 - max(0.0, min(hp, 100.0)) / 100.0)
+
 
 class Simulation:
     def __init__(self, cfg: Config):
@@ -20,7 +32,11 @@ class Simulation:
         self.act_rng = np.random.default_rng(cfg.seed + 10_000)            # ruido de actuación
         self.mdp = GridMDP(self.world.passable_static)
         p_loss = 0.0 if cfg.policy == "S2" else cfg.p_loss
-        self.bus = MessageBus(np.random.default_rng(cfg.seed + 20_000), p_loss)
+        self.bus = MessageBus(np.random.default_rng(cfg.seed + 20_000), p_loss, log=cfg.log_msgs)
+        self._r_tick = 0.0            # recompensa acumulada en el tick actual
+        self.utility = 0.0            # Σ r_t
+        self.disc_utility = 0.0       # Σ γ^t r_t
+        self.reward_parts = {"rescue": 0.0, "fire": 0.0, "clear": 0.0, "moves": 0.0}
         self.agents: list[Agent] = []
         self.coordinators: list[Coordinator] = []
         self._spawn()
@@ -108,6 +124,8 @@ class Simulation:
                 return
             a.pos = nxt
             a.fuel -= 1
+            self._r_tick += R_STEP
+            self.reward_parts["moves"] += R_STEP
             a.stats["moves"] += 1
             a.stats["fuel_used"] += 1
         elif kind == "rescue":
@@ -119,6 +137,8 @@ class Simulation:
             civ.progress += 1
             if civ.progress >= cfg.rescue_ticks:
                 civ.status, civ.t_pickup = "carried", w.tick
+                self._r_tick += rescue_reward(civ.hp)
+                self.reward_parts["rescue"] += rescue_reward(civ.hp)
                 a.load.append(civ.id)
                 a.belief.close_civilian(civ.id)
                 if a.task == ("rescue", civ.id):
@@ -131,6 +151,9 @@ class Simulation:
             a.stats["water_used"] += 1
             if w.fire[p] > 0:
                 w.fire[p] = max(0.0, w.fire[p] - cfg.extinguish_power)
+                if w.fire[p] == 0:
+                    self._r_tick += R_FIRE_OUT
+                    self.reward_parts["fire"] += R_FIRE_OUT
             if w.fire[p] == 0:
                 a.belief.pf[p] = 0.001 if a.belief.mode == "bayes" else 0.0
                 a.belief.t_obs[p] = w.tick
@@ -142,6 +165,8 @@ class Simulation:
                 w.debris_work[p] -= 1
                 if w.debris_work[p] <= 0:
                     w.blocked[p] = False
+                    self._r_tick += R_CLEAR
+                    self.reward_parts["clear"] += R_CLEAR
             else:
                 pass
             if not w.blocked[p]:
@@ -169,6 +194,10 @@ class Simulation:
                    for s in range(self.cfg.n_sectors)]
         route_ok = np.mean([reach[c] for c in centers])
         ents = [a.belief.entropy() for a in self.agents if a.belief.mode == "bayes"]
+        r = self._r_tick
+        self.utility += r
+        self.disc_utility += self.cfg.gamma ** (w.tick - 1) * r
+        self._r_tick = 0.0
         self.history.append({
             "tick": w.tick,
             "trapped": st.count("trapped"), "carried": st.count("carried"),
@@ -177,7 +206,29 @@ class Simulation:
             "blocked": int(w.blocked.sum()), "route_ok": float(route_ok),
             "entropy": float(np.mean(ents)) if ents else float("nan"),
             "msgs": self.bus.sent, "msgs_lost": self.bus.lost,
+            "reward": r, "utility": self.utility,
         })
+
+    def role_of(self, aid: int) -> str:
+        if aid in self.by_id:
+            return self.by_id[aid].role
+        for c in self.coordinators:
+            if c.id == aid:
+                return f"coordinator_s{c.sector}"
+        return "?"
+
+    def save_message_log(self, path: str) -> int:
+        """Escribe en CSV todos los mensajes enviados (requiere cfg.log_msgs = True)."""
+        import csv
+        if self.bus.log is None:
+            raise RuntimeError("Activa cfg.log_msgs para registrar los mensajes")
+        cols = ["tick", "performative", "sender", "sender_role", "receiver", "receiver_role", "content", "delivered"]
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=cols)
+            wr.writeheader()
+            for m in self.bus.log:
+                wr.writerow({**m, "sender_role": self.role_of(m["sender"]), "receiver_role": self.role_of(m["receiver"])})
+        return len(self.bus.log)
 
     def run(self, callback=None):
         while not self.done:
@@ -207,6 +258,8 @@ class Simulation:
             "mean_entropy": float(np.mean(ents)) if ents else float("nan"),
             "msgs_sent": self.bus.sent, "msgs_lost": self.bus.lost,
             "ms_per_tick": float(np.mean(self.compute_ms)),
+            "utility": self.utility, "disc_utility": self.disc_utility,
+            **{f"utility_{k}": v for k, v in self.reward_parts.items()},
             "plans": sum(a.stats["plans"] for a in self.agents),
             "vi_iters_mean": float(np.mean([a.stats["vi_iters"] / max(a.stats["plans"], 1) for a in self.agents])),
             "vetoes": sum(a.stats["vetoes"] for a in self.agents),
