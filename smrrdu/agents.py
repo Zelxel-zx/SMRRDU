@@ -179,8 +179,7 @@ class Agent:
                 self.stats["vetoes"] += 1
                 continue
             if self.role != "firefighter":                       # peligro de derrumbe por fuego
-                danger = any(w.cell[p] == BUILDING and b.pf[p] > 0.8 and w.fire[p] > 0.85
-                             for p in w.neighbors4(nxt))
+                danger = any(w.cell[p] == BUILDING and b.pf[p] > 0.8 for p in w.neighbors4(nxt))
                 if danger:
                     self.stats["vetoes"] += 1
                     continue

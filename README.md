@@ -23,7 +23,39 @@ pip install -r requirements.txt
 
 ## Uso
 
-**Demostración en vivo** (ventana con el mundo real, la creencia del agente seleccionado y métricas):
+**Demostración 3D en vivo (recomendada para la sustentación)**
+
+```bash
+python scripts/run_demo3d.py                          # S3, parámetros por defecto
+python scripts/run_demo3d.py --policy S1              # política reactiva, misma semilla
+python scripts/run_demo3d.py --p-fn 0.4 --p-loss 0.5  # más ruido y más mensajes perdidos
+```
+
+![Demo 3D](docs/demo3d.png)
+
+Ciudad en 3D con edificios, incendios, colapsos y calles bloqueadas; civiles atrapados como marcadores
+de verde (sano) a rojo (crítico); ambulancias, bomberos, unidades de escombros y torres de los
+coordinadores. Los mensajes FIPA-ACL viajan como rayos entre agentes (amarillo CFP, celeste PROPOSE,
+verde ACCEPT, rojo REJECT/REFUSE) y los que se pierden se cortan con una X roja. La consola de la
+derecha registra cada ronda de Contract-Net. Con **V** se cambia a la vista de **creencia** del agente
+seleccionado: lo que nunca ha observado queda bajo una niebla azul.
+
+![Vista de creencia](docs/demo3d_creencia.png)
+
+| Tecla | Acción |
+|---|---|
+| Arrastrar ratón / flechas | Girar la cámara |
+| Rueda | Zoom |
+| Espacio · S | Pausa · avanzar un tick en pausa |
+| + / − | Velocidad de la simulación |
+| N / P | Agente siguiente / anterior |
+| V | Realidad ↔ creencia del agente seleccionado |
+| K · I · L · F | Radio del sensor · mostrar también INFORM · leyenda · seguir al agente |
+| 1 / 2 / 3 | Reiniciar con S1 / S2 / S3 (misma semilla, para comparar) |
+| R · Esc | Reiniciar · salir |
+
+
+**Demostración 2D** (matplotlib: mundo real, creencia del agente seleccionado y métricas):
 
 ```bash
 python scripts/run_demo.py                          # S3, parámetros por defecto
@@ -62,10 +94,11 @@ Salidas en `results/`: `episodes.csv` (una fila por episodio), `summary.csv` (me
 IC 95 % por condición), `tests.csv` (pruebas t pareadas y de Wilcoxon), figuras `E*.png`,
 `logs/` (series por tick y, para la semilla 0 de E1, la traza de mensajes `*_mensajes.csv`) y `run_log.txt`.
 
-`results/utilidad/` repite E1 y E2 con la métrica de utilidad acumulada. La recompensa del equipo
-sigue la función R del modelo: rescate 4 + 4(1 − hp/100), incendio apagado 4, escombro despejado 2,5
-y −0,02 por movimiento; `episodes.csv` incluye también el desglose por componente (`utility_rescue`,
-`utility_fire`, `utility_clear`, `utility_moves`).
+Cada episodio registra además la utilidad acumulada (`utility`, Σ r_t) y la descontada
+(`disc_utility`, Σ γ^t r_t). La recompensa del equipo sigue la función R del modelo: rescate
+4 + 4(1 − hp/100), incendio apagado 4, escombro despejado 2,5 y −0,02 por movimiento;
+`episodes.csv` incluye el desglose por componente (`utility_rescue`, `utility_fire`,
+`utility_clear`, `utility_moves`).
 
 Evidencias adicionales: `python analysis/dd_evidencias.py` (convergencia de VI/PI y curvas por
 episodio) y `python analysis/dd_traza_contractnet.py` (una ronda de Contract-Net).
@@ -83,12 +116,13 @@ smrrdu/
   comms.py      mensajes FIPA-ACL (inform, cfp, propose, accept-proposal…) con pérdida
   agents.py     roles, capas reactiva/deliberativa/cooperativa, Contract-Net, asignación húngara
   sim.py        bucle de simulación y métricas
-  viz.py        visualización en tiempo real (matplotlib)
-scripts/        run_demo.py, run_experiments.py
+  viz.py        visualización 2D en tiempo real (matplotlib)
+  viz3d.py      demostración 3D en tiempo real (PyGame)
+scripts/        run_demo3d.py, run_demo.py, run_experiments.py
 configs/        configuraciones JSON de ejemplo
 tests/          pruebas del núcleo
 analysis/       priorización de variables de la Fase I (matriz de Vester)
-docs/           informe técnico
+docs/           informe técnico (Informe_SMRRDU.docx), capturas y script que lo genera
 ```
 
 ## Modelo (resumen)

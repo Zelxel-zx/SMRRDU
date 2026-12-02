@@ -93,3 +93,13 @@ def test_logging_and_utility_do_not_change_dynamics():
     sim.run()
     assert abs(sim.utility - sum(h["reward"] for h in sim.history)) < 1e-9
     assert sim.utility == sim.history[-1]["utility"]
+
+
+def test_demo3d_renders_headless(tmp_path):
+    import pytest
+    pytest.importorskip("pygame")
+    from smrrdu.viz3d import run_demo3d
+    out = tmp_path / "demo3d.png"
+    sim = run_demo3d(Config(seed=0), screenshot=str(out), shot_ticks=10)
+    assert out.exists() and out.stat().st_size > 10_000
+    assert sim.world.tick == 10

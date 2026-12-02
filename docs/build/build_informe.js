@@ -1,5 +1,5 @@
 // Genera el informe técnico SMRRDU (A4, una columna, referencias IEEE).
-// Uso: node build_informe.js   (lee ../out/resultados_fase1.json y las figuras de ../out)
+// Uso: cd docs/build && npm install docx && node build_informe.js   (lee analysis/out/)
 const fs = require("fs");
 const path = require("path");
 const {
@@ -8,14 +8,14 @@ const {
   LevelFormat, VerticalAlign, SectionType, HeadingLevel,
 } = require("docx");
 
-const OUT = path.join(__dirname, "..", "out");
+const OUT = path.join(__dirname, "..", "..", "analysis", "out");   // figuras y resultados_fase1.json
 const R = JSON.parse(fs.readFileSync(path.join(OUT, "resultados_fase1.json"), "utf8"));
 const FONT = "Times New Roman";
 
 // Márgenes de la plantilla IEEE A4 (mm → DXA)
 const mm = (x) => Math.round((x * 1440) / 25.4);
-const PAGE = { size: { width: 11906, height: 16838 }, margin: { top: mm(20), bottom: mm(20), left: mm(20), right: mm(20) } };
-const COL = 11906 - 2 * mm(20);
+const PAGE = { size: { width: 11906, height: 16838 }, margin: { top: 1418, bottom: 1701, left: 1701, right: 1418, header: 709, footer: 709 } };
+const COL = 11906 - 1701 - 1418;
 
 // ---------------------------------------------------------------- referencias
 const REFS = {
@@ -55,45 +55,44 @@ function runs(text, base = {}) {
   }
   return out;
 }
-const P = (t, o = {}) => new Paragraph({ children: runs(t), alignment: AlignmentType.JUSTIFIED, spacing: { after: 100, line: 264 } });
+const P = (t, o = {}) => new Paragraph({ children: runs(t), alignment: AlignmentType.JUSTIFIED, spacing: { after: 120, line: 252 } });
 const H1 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(t)] });
 const H2 = (t) => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(t)] });
-const BUL = (t) => new Paragraph({ numbering: { reference: "bul", level: 0 }, children: runs(t), alignment: AlignmentType.JUSTIFIED, spacing: { after: 50, line: 264 } });
+const BUL = (t) => new Paragraph({ numbering: { reference: "bul", level: 0 }, children: runs(t), alignment: AlignmentType.JUSTIFIED, spacing: { after: 80, line: 252 } });
 const EQ = (t) => new Paragraph({ children: runs(t), alignment: AlignmentType.CENTER, spacing: { before: 60, after: 60 } });
 const TODO = (t) => new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 40 }, children: [new TextRun({ text: t, italics: true, color: "7F6000", highlight: "yellow" })] });
 
 let tNum = 0, fNum = 0;
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 const tCaption = (t) => [
-  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 60 }, keepNext: true, children: [new TextRun({ text: `Tabla ${ROMAN[tNum++]}. `, size: 18, bold: true }), new TextRun({ text: t, size: 18 })] }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 60 }, keepNext: true, children: [new TextRun({ text: `Tabla ${ROMAN[tNum++]}. `, bold: true }), new TextRun({ text: t, italics: true })] }),
 ];
 function figure(file, widthIn, caption) {
   const buf = fs.readFileSync(path.join(OUT, file));
   const wPx = buf.readUInt32BE(16), hPx = buf.readUInt32BE(20);
-  const w = widthIn * 96, h = (w * hPx) / wPx;
+  const w = Math.min(widthIn, 6.0) * 96, h = (w * hPx) / wPx;
   fNum++;
   return [
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 100 }, keepNext: true, children: [new ImageRun({ type: "png", data: buf, transformation: { width: w, height: h }, altText: { title: caption, description: caption, name: file } })] }),
-    new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 40, after: 120 }, children: [new TextRun({ text: `Fig. ${fNum}. `, size: 18, bold: true }), ...runs(caption, { size: 18 })] }),
+    new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 40, after: 120 }, children: [new TextRun({ text: `Figura ${fNum}. `, bold: true }), ...runs(caption, { italics: true })] }),
   ];
 }
-const border = { style: BorderStyle.SINGLE, size: 4, color: "808080" };
+const border = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const borders = { top: border, bottom: border, left: border, right: border };
 function table(headers, rows, widths, o = {}) {
-  const size = o.size ?? 18;
-  const cell = (txt, w, hdr, align) => new TableCell({
+  const size = o.size ?? 22;
+  const cell = (txt, w, hdr, align, kn = true) => new TableCell({
     width: { size: w, type: WidthType.DXA }, borders, verticalAlign: VerticalAlign.CENTER,
-    shading: hdr ? { fill: "D9E2F3", type: ShadingType.CLEAR, color: "auto" } : undefined,
-    margins: { top: 20, bottom: 20, left: 60, right: 60 },
-    children: [new Paragraph({ alignment: align, children: runs(String(txt), { size, bold: hdr || undefined }) })],
+    margins: { top: 30, bottom: 30, left: 80, right: 80 },
+    children: [new Paragraph({ alignment: align, keepNext: kn, children: runs(String(txt), { size, bold: hdr || undefined }) })],
   });
-  return new Table({
+  return [new Table({
     width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: widths,
     rows: [
       new TableRow({ tableHeader: true, children: headers.map((h, i) => cell(h, widths[i], true, AlignmentType.CENTER)) }),
-      ...rows.map((r) => new TableRow({ cantSplit: true, children: r.map((c, i) => cell(c, widths[i], false, (o.align && o.align[i]) || AlignmentType.LEFT)) })),
+      ...rows.map((r, ri) => new TableRow({ cantSplit: true, children: r.map((c, i) => cell(c, widths[i], false, (o.align && o.align[i]) || AlignmentType.LEFT, ri < rows.length - 1)) })),
     ],
-  });
+  }), new Paragraph({ spacing: { before: 0, after: 0, line: 200 }, children: [new TextRun({ text: "", size: 12 })] })];
 }
 const C = AlignmentType.CENTER, L = AlignmentType.LEFT;
 const fmt = (x, d = 2) => Number(x).toFixed(d).replace(".", ",");
@@ -110,18 +109,17 @@ const add = (...x) => cur.push(...x.flat());
 
 // ---- título (una columna)
 head.push(
-  new Paragraph({ alignment: C, spacing: { after: 120 }, children: [new TextRun({ text: "Sistema Multiagente de Rescate y Respuesta ante Desastres Urbanos (SMRRDU)", size: 32, bold: true })] }),
-  new Paragraph({ alignment: C, spacing: { after: 240 }, children: [new TextRun({ text: "Informe Técnico del Trabajo Final — Topics in Computer Science (Alternativa 2)", italics: true, size: 20 })] }),
+  new Paragraph({ alignment: C, spacing: { after: 120 }, children: [new TextRun({ text: "Sistema Multiagente de Rescate y Respuesta ante Desastres Urbanos (SMRRDU)", size: 28, bold: true })] }),
 );
 
 // ---- Resumen
 add(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 60 }, children: [
-  new TextRun({ text: "Resumen. ", bold: true, size: 20 }),
-  ...runs("Tras un sismo urbano, brigadas autónomas heterogéneas deben despejar vías, extinguir incendios y rescatar civiles mientras las réplicas cambian el entorno. Este trabajo delimita el problema como uno de decisión secuencial bajo observabilidad parcial con control descentralizado, cuya versión exacta (Dec-POMDP) es NEXP-completa. Se identifican doce variables externas e internas, se modelan sus relaciones causa-efecto y se priorizan con una matriz de Vester y una matriz ponderada robusta ante 10 000 perturbaciones de pesos; las prioritarias son las réplicas, el fuego, la composición de la flota, la entropía del conocimiento del mapa y el tiempo de respuesta. De tres arquitecturas se elige una híbrida por capas, formalizada como un POMDP por agente resuelto con la aproximación QMDP e iteración de valores, y coordinada con Contract-Net. En 690 episodios simulados, la arquitectura híbrida rescata al 89,2 % de los civiles frente al 85,8 % de la reactiva (p = 0,008) y reduce los edificios quemados de 17,3 % a 11,3 %; su ventaja se triplica con sensores ruidosos y se pierde con un 50 % de mensajes perdidos. Un horizonte γ = 0,99 duplica el cómputo y empeora la supervivencia.", { size: 20 }),
+  new TextRun({ text: "Resumen. ", bold: true }),
+  ...runs("Tras un sismo urbano, brigadas autónomas heterogéneas deben despejar vías, extinguir incendios y rescatar civiles mientras las réplicas cambian el entorno. Este trabajo delimita el problema como uno de decisión secuencial bajo observabilidad parcial con control descentralizado, cuya versión exacta (Dec-POMDP) es NEXP-completa. Se identifican doce variables externas e internas, se modelan sus relaciones causa-efecto y se priorizan con una matriz de Vester y una matriz ponderada robusta ante 10 000 perturbaciones de pesos; las prioritarias son las réplicas, el fuego, la composición de la flota, la entropía del conocimiento del mapa y el tiempo de respuesta. De tres arquitecturas se elige una híbrida por capas, formalizada como un POMDP por agente resuelto con la aproximación QMDP e iteración de valores, y coordinada con Contract-Net. En 690 episodios simulados, la arquitectura híbrida rescata al 86,3 % de los civiles frente al 82,1 % de la reactiva (p = 0,014); su ventaja crece a 10 puntos con sensores ruidosos y se mantiene, reducida, con un 50 % de mensajes perdidos. Un horizonte γ = 0,99 duplica el cómputo y empeora la supervivencia.", {}),
 ] }));
 add(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120 }, children: [
-  new TextRun({ text: "Palabras clave: ", bold: true, size: 20 }),
-  new TextRun({ text: "sistemas multiagente, POMDP, Dec-POMDP, RoboCup Rescue, arquitecturas híbridas, matriz de Vester.", size: 20 }),
+  new TextRun({ text: "Palabras clave: ", bold: true }),
+  new TextRun({ text: "sistemas multiagente, POMDP, Dec-POMDP, RoboCup Rescue, arquitecturas híbridas, matriz de Vester." }),
 ] }));
 
 // ---- I
@@ -175,7 +173,7 @@ cur = bodyB;
 
 add(H2("C. Priorización de variables"));
 add(P("Se usaron dos pasos, calculados con un script reproducible del repositorio (analysis/fase1_priorizacion.py). Primero, una matriz de influencias de Vester {@vester}: el equipo calificó de 0 a 3 cuánto influye cada variable sobre cada otra; la suma por fila es la motricidad y por columna la dependencia, y con sus promedios (8,0) como umbrales cada variable cae en un cuadrante (Fig. 2). Segundo, una matriz ponderada con cuatro criterios de 1 a 5: impacto en la supervivencia (0,40, por ser la métrica principal), grado de participación según la motricidad reescalada (0,25), estocasticidad (0,20) y controlabilidad desde el diseño (0,15) (Tabla III)."));
-add(figure("vester.png", 3.6, "Plano motricidad-dependencia de la matriz de Vester."));
+add(figure("vester.png", 2.6, "Plano motricidad-dependencia de la matriz de Vester."));
 add(tCaption("Priorización ponderada de variables"));
 add(table(["#", "ID", "Act.", "Dep.", "Cuadrante", "Puntaje", "P(top 5)"],
   byRank.map((v) => [String(v.rank), v.id, String(v.activa), String(v.pasiva), v.cuadrante, fmt(v.puntaje), fmt(v.p_top5 * 100, 1) + " %"]),
@@ -229,54 +227,73 @@ add(P("Se ejecutaron 690 episodios de 300 ticks: 30 por condición, con las semi
 add(H2("B. Comparación de políticas"));
 add(tCaption("Resultados de E1 (media ± IC 95 %, 30 episodios)"));
 add(table(["Métrica", "S1 reactiva", "S2 oráculo", "S3 híbrida"], [
-  ["Supervivencia", "0,858 ± 0,022", "0,969 ± 0,013", "**0,892 ± 0,025**"],
-  ["Tiempo de respuesta [ticks]", "57,9 ± 2,5", "44,3 ± 1,9", "58,8 ± 2,4"],
-  ["Edificios quemados [%]", "17,3 ± 3,6", "2,7 ± 0,8", "11,3 ± 3,1"],
+  ["Supervivencia", "0,821 ± 0,031", "0,965 ± 0,014", "**0,863 ± 0,033**"],
+  ["Tiempo de respuesta [ticks]", "59,9 ± 2,7", "46,6 ± 2,2", "61,4 ± 2,9"],
+  ["Edificios quemados [%]", "15,3 ± 3,7", "2,8 ± 0,8", "12,5 ± 3,7"],
   ["Disponibilidad de rutas", "0,71", "0,73", "0,72"],
-  ["Recursos por rescate", "95,8 ± 3,9", "35,7 ± 2,0", "93,2 ± 2,9"],
-  ["Mensajes por episodio", "39 600", "0", "13 700"],
-  ["Cómputo por tick [ms]", "5,8", "5,0", "9,8"],
+  ["Recursos por rescate", "96,4 ± 4,3", "34,8 ± 2,2", "91,5 ± 3,5"],
+  ["Mensajes por episodio", "39 600", "0", "13 970"],
+  ["Cómputo por tick [ms]", "4,2", "3,7", "7,7"],
 ], fit([1900, 1050, 1050, 1050]), { align: [L, C, C, C] }));
-add(P("S3 rescata 3,4 puntos más que S1 (*p* = 0,008; Wilcoxon *p* = 0,005) y reduce los edificios quemados en 6,0 puntos (*p* < 0,001), con lo que H1 se confirma. El tiempo de respuesta no difiere (*p* = 0,55): la ventaja proviene de qué civiles e incendios se atienden, no de llegar antes. S3 además envía 65 % menos mensajes que la difusión de S1. El oráculo S2 supera a S3 en 7,7 puntos (*p* < 10^{-7}); esa brecha mide el costo de la observabilidad parcial. Todas las variantes cumplen el requisito de latencia: un tick completo de los 12 agentes de S3 toma 9,8 ms."));
+add(P("S3 rescata 4,3 puntos más que S1 (*p* = 0,014; Wilcoxon *p* = 0,005), con lo que H1 se confirma. La reducción de edificios quemados es modesta (2,8 puntos; significativa con Wilcoxon, *p* = 0,038, pero no con la prueba *t*, *p* = 0,16) y el tiempo de respuesta no difiere (*p* = 0,28): la ventaja proviene de qué civiles se atienden, no de llegar antes. S3 además envía 65 % menos mensajes que la difusión de S1. El oráculo S2 supera a S3 en 10,1 puntos (*p* < 10^{-7}); esa brecha mide el costo de la observabilidad parcial. Todas las variantes cumplen el requisito de latencia: un tick completo de los 12 agentes de S3 toma 7,7 ms."));
 add(H2("C. Análisis de sensibilidad"));
 add(figure("sensibilidad.png", 6.4, "Supervivencia (media ± IC 95 %) ante (a) el factor de descuento, (b) el ruido sensorial y (c) la pérdida de mensajes."));
-add(P("**Factor de descuento (H3).** En S2, γ = 0,99 no cambia la supervivencia (*p* = 0,31); en S3 la reduce en 3,3 puntos (*p* = 0,009), mientras el cómputo por tick sube de 8,5 a 17,4 ms y el tiempo de respuesta, de 55,2 a 69,3 ticks. Con un horizonte largo los agentes persiguen tareas lejanas de alto valor, lo que con información parcial resulta contraproducente: H3 se confirma, incluso con un efecto negativo."));
-add(P("**Ruido sensorial (H2).** Al pasar *p*_{fn} de 0 a 0,4, S1 cae de 0,885 a 0,751 y S3 solo de 0,922 a 0,861: la ventaja de S3 sobre S1 se triplica (de 3,7 a 10,9 puntos, *p* < 10^{-6}) y su brecha con S2 crece de 4,7 a 10,8 puntos, como predecía H2."));
-add(P("**Pérdida de mensajes.** S3 pierde 3,5 puntos entre *p*_{loss} = 0 y 0,5, y con 0,5 su ventaja sobre S1 deja de ser significativa (*p* = 0,41). S1 no empeora e incluso mejora levemente, posiblemente porque con menos difusión menos ambulancias convergen en el mismo civil. **Planificador.** La iteración de valores y la de políticas logran la misma supervivencia (*p* = 0,36), pero la segunda cuesta 2,7 veces más cómputo."));
+add(P("**Factor de descuento (H3).** En S2, γ = 0,99 no cambia la supervivencia (*p* = 0,13); en S3 la reduce en 3,4 puntos (*p* = 0,014), mientras el cómputo por tick sube de 6,8 a 14,0 ms y el tiempo de respuesta, de 58,1 a 73,4 ticks. Con un horizonte largo los agentes persiguen tareas lejanas de alto valor, lo que con información parcial resulta contraproducente: H3 se confirma, incluso con un efecto negativo."));
+add(P("**Ruido sensorial (H2).** Al pasar *p*_{fn} de 0 a 0,4, S1 cae de 0,822 a 0,734 y S3 de 0,897 a 0,833: la ventaja de S3 sobre S1 llega a 10,0 puntos (*p* < 10^{-7}) y su brecha con S2 crece de 6,8 a 13,2 puntos, como predecía H2."));
+add(P("**Pérdida de mensajes.** S3 pierde solo 1,5 puntos entre *p*_{loss} = 0 y 0,5; su ventaja sobre S1 baja de 6,7 a 3,9 puntos, pero sigue siendo significativa (*p* = 0,002), y su entropía media sube de 26,1 a 32,1 bits. S1 no empeora e incluso mejora levemente, posiblemente porque con menos difusión menos ambulancias convergen en el mismo civil. **Planificador.** La iteración de valores y la de políticas logran una supervivencia equivalente (*p* = 0,17), pero la segunda cuesta 2,8 veces más cómputo."));
 
 // ---- VI
 add(H1("VI. Conclusiones Propias"));
-add(BUL("Decidir sobre creencias rinde más donde la incertidumbre es mayor: la ventaja de S3 sobre S1 se triplica con sensores ruidosos. Esto confirma que la entropía del mapa (I4) es la variable puente identificada en la Fase I."));
-add(BUL("La coordinación es el punto débil de S3: con la mitad de los mensajes perdidos deja de aportar. Una mejora directa sería añadir retransmisiones o coordinadores de respaldo."));
+add(BUL("Decidir sobre creencias rinde más donde la incertidumbre es mayor: con sensores ruidosos S1 pierde 8,8 puntos y S3 solo 6,4, y la ventaja de S3 llega a 10 puntos. Esto confirma que la entropía del mapa (I4) es la variable puente identificada en la Fase I."));
+add(BUL("La coordinación por Contract-Net resiste bien la pérdida de mensajes gracias a la reapertura de tareas sin confirmar, pero no es gratuita: con la mitad de los mensajes perdidos la ventaja de S3 se reduce casi a la mitad. Retransmitir las adjudicaciones o añadir coordinadores de respaldo podría recuperar esa diferencia."));
 add(BUL("Un horizonte más largo no es mejor bajo incertidumbre: γ = 0,99 duplica el cómputo y empeora la supervivencia. La Fase I clasificó γ como variable indiferente; el experimento muestra que sí influye, a través del costo de cómputo y de la elección de tareas lejanas."));
-add(BUL("La contención temprana de incendios explica buena parte de la ventaja de S3 (6 puntos menos de edificios quemados), en línea con el bucle fuego → colapso → bloqueo identificado en el análisis causa-efecto."));
-add(BUL("La brecha de 7,7 puntos con el oráculo S2 cuantifica el precio de la observabilidad parcial y fija la meta para trabajos futuros, por ejemplo con métodos POMDP más precisos que QMDP."));
+add(BUL("La contención de incendios mejora menos de lo esperado (12,5 % frente a 15,3 % de edificios quemados, con significancia débil); romper el bucle fuego → colapso → bloqueo del análisis causa-efecto exige asignar bomberos antes, no solo coordinarlos mejor."));
+add(BUL("La brecha de 10,1 puntos con el oráculo S2 cuantifica el precio de la observabilidad parcial y fija la meta para trabajos futuros, por ejemplo con métodos POMDP más precisos que QMDP."));
 
 // ---- Referencias
 add(H1("Referencias"));
 order.forEach((k, i) => add(new Paragraph({
-  alignment: AlignmentType.JUSTIFIED, spacing: { after: 30 }, indent: { left: 400, hanging: 400 },
-  tabStops: [{ type: "left", position: 400 }],
-  children: [new TextRun({ text: `[${i + 1}]\t`, size: 18 }), ...runs(REFS[k], { size: 18 })],
+  alignment: AlignmentType.JUSTIFIED, spacing: { after: 40 }, indent: { left: 567, hanging: 567 },
+  tabStops: [{ type: "left", position: 567 }],
+  children: [new TextRun({ text: `[${i + 1}]\t` }), ...runs(REFS[k])],
 })));
 const unused = Object.keys(REFS).filter((k) => !order.includes(k));
 if (unused.length) throw new Error("Referencias sin citar: " + unused);
 
+
+const CV = (t, o = {}) => new Paragraph({ alignment: C, spacing: { before: o.before ?? 0, after: o.after ?? 0, line: o.line ?? 240 },
+  children: [new TextRun({ text: t, bold: !!o.bold })] });
+const logo = fs.readFileSync(path.join(__dirname, "logo_upc.jpg"));
+const cover = [
+  new Paragraph({ alignment: C, spacing: { after: 360 }, children: [new ImageRun({ type: "jpg", data: logo, transformation: { width: 97, height: 98 }, altText: { title: "Logo UPC", description: "Logo UPC", name: "logo" } })] }),
+  CV("UNIVERSIDAD PERUANA DE CIENCIAS APLICADAS", { bold: true, after: 360 }),
+  CV("FACULTAD DE INGENIERÍA", { after: 120 }),
+  CV("PROGRAMA ACADÉMICO DE CIENCIAS DE LA COMPUTACIÓN", { after: 360 }),
+  CV("TÓPICOS EN CIENCIAS DE LA COMPUTACIÓN", { after: 240 }),
+  CV("CICLO 202620", { after: 480 }),
+  CV("Sistema multiagente de rescate y respuesta ante desastres urbanos (SMRRDU)", { line: 360, after: 360 }),
+  CV("TRABAJO FINAL", { bold: true, after: 720 }),
+  CV("AUTOR(ES)", { bold: true, after: 240 }),
+  CV("Bravo, Alessandro", { after: 180 }),
+  CV("Hesse Pulache, Alessandro Elías (202318347)", { after: 180 }),
+  CV("Vasquez Tinco, Nicole Yessenia (202322884)", { after: 1200 }),
+  CV("Lima, 1 de diciembre de 2026", { bold: true }),
+];
 // ================================================================ DOCUMENTO
-const footer = new Footer({ children: [new Paragraph({ alignment: C, children: [new TextRun({ children: [PageNumber.CURRENT], size: 16 })] })] });
+const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ children: [PageNumber.CURRENT] })] })] });
 const doc = new Document({
   creator: "Equipo SMRRDU", title: "SMRRDU - Informe técnico",
   styles: {
-    default: { document: { run: { font: FONT, size: 22 } } },
+    default: { document: { run: { font: FONT, size: 24 } } },
     paragraphStyles: [
-      { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 24, bold: true }, paragraph: { spacing: { before: 240, after: 100 }, keepNext: true, outlineLevel: 0 } },
-      { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 22, bold: true, italics: true }, paragraph: { spacing: { before: 160, after: 60 }, keepNext: true, outlineLevel: 1 } },
+      { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 24, bold: true }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 0 } },
+      { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: FONT, size: 24, bold: true, italics: true }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 1 } },
     ],
   },
-  numbering: { config: [{ reference: "bul", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 280, hanging: 200 } } } }] }] },
+  numbering: { config: [{ reference: "bul", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 260 } } } }] }] },
   sections: [
-    { properties: { page: PAGE }, children: [new Paragraph({ children: [] })] }, // hoja 1: carátula (en blanco)
+    { properties: { page: PAGE }, children: cover },
     { properties: { type: SectionType.NEXT_PAGE, page: { ...PAGE, pageNumbers: { start: 1 } } }, footers: { default: footer }, children: [...head, ...bodyA, ...figFull, ...bodyB] },
   ],
 });
-Packer.toBuffer(doc).then((b) => { fs.writeFileSync(path.join(OUT, "Informe_SMRRDU.docx"), b); console.log("ok", order.length, "refs"); });
+Packer.toBuffer(doc).then((b) => { fs.writeFileSync(path.join(__dirname, "..", "Informe_SMRRDU.docx"), b); console.log("ok", order.length, "refs"); });

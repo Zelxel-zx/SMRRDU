@@ -69,7 +69,7 @@ res = {}
 for g in [0.5, 0.9, 0.99]:
     p_, R_, term = mdp._model(pb, R, 0.05)
     V = np.zeros(mdp.S); rr = []
-    for k in range(600):
+    for k in range(5000):
         Q = mdp._q(V, p_, R_, term, g); Vn = Q.max(1); Vn[term] = 0
         d = np.abs(Vn - V).max(); V = Vn; rr.append(d)
         if d < 1e-3 * (1 - g) / g: break
